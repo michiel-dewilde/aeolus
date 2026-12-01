@@ -35,13 +35,21 @@ float  *Pipewave::_att = 0;
 
 void Pipewave::initstatic (float fsamp)
 {
+    // RigAlong: the scratch buffers are sized for the largest sample rate seen,
+    // not the first. Upstream allocates them once, so a later, higher rate (a
+    // re-route from 44.1 to 48 kHz) would compute an attack longer than _arg
+    // and write past its end. Callers must still not generate waves from two
+    // threads at once: these are shared.
+    static int size = 0;
     int k;
 
-    if (_arg) return;
     k = (int)(fsamp);
+    if (_arg && k <= size) return;
+    delete[] _arg;
+    delete[] _att;
     _arg = new float [k];
-    k = (int)(0.5f * fsamp);
-    _att = new float [k];
+    _att = new float [(int)(0.5f * fsamp)];
+    size = k;
 }   
 
 
